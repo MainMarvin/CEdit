@@ -12,6 +12,7 @@ typedef struct{
 
 EditorRow rows[3];
 int numRows = 0;
+int cursorX = 0;
 
 void initEditor(void)
 {
@@ -38,6 +39,8 @@ void initEditor(void)
 
         strcpy(rows[i].chars, initialText[i]);
     }
+
+    cursorX = 0;
 }
 
 void insertCharacter(char c)
@@ -101,6 +104,11 @@ void drawEditor(void)
 
     printf("==================================\n");
     printf("Document contains %d lines.\n", numRows);
+    COORD cursorPosition = {
+        (SHORT)(4 + cursorX), 6
+    };
+
+    SetConsoleCursorPosition(hConsole, cursorPosition);
 }
 
 void shutdownEditor (void){
@@ -127,7 +135,21 @@ int processKeypress(void)
 
     // Insert ordinary characters
     if(key == 0 || key == 224){
-        _getch();
+        int arrowKey = _getch();
+
+        //Left arrow
+        if(arrowKey == 75 && cursorX > 0)
+        {
+            cursorX--;
+        }
+        
+
+        //Right arrow
+        if(arrowKey == 77 && cursorX < rows[0].length)
+        {
+            cursorX++;
+        }
+
         return 1;
     }
 
