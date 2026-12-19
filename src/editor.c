@@ -59,7 +59,15 @@ void insertCharacter(char c)
 
     row->chars = newChars;
 
-    row->chars[row->length] = c;
+    //Shift characters to the right
+    memmove(
+        &row->chars[cursorX + 1],
+        &row->chars[cursorX],
+        row->length - cursorX + 1
+    );
+    // Insert the new character
+    row->chars[cursorX] = c;
+
     row->length++;
 
     row->chars[row->length] = '\0';
