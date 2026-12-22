@@ -96,27 +96,74 @@ void deleteCharacter(void)
 
 }
 
+void clearLine(HANDLE hConsole, SHORT y)
+{
+    CONSOLE_SCREEN_BUFFER_INFO screenInfo;
+    
+    COORD position ={0, y};
+
+    DWORD written;
+
+    FillConsoleOutputCharacterA(
+        hConsole,
+        ' ',
+        screenInfo.dwSize.X,
+        position,
+        &written
+    );
+
+
+}
+
 void drawEditor(void)
 {
-    system("cls");
-    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
-    COORD position = {0,0};
-
-    SetConsoleCursorPosition(hConsole,position);
-
-    printf("==================================\n");
-    printf("              CEdit 0.1           \n");
-    printf("==================================\n");
     
-    printf("Welcome to CEdit!\n");
-    printf("Your own text editor written in C. \n\n");
+    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
 
-    for (int i = 0; i < numRows; i++){
+    //Draw the header
+    clearLine(hConsole, 0);
+    SetConsoleCursorPosition(hConsole, (COORD){0, 0});
+    printf("==================================");
+
+    clearLine(hConsole, 1);
+    SetConsoleCursorPosition(hConsole, (COORD){0, 1});
+    printf("              CEdit 0.1");
+
+    clearLine(hConsole, 2);
+    SetConsoleCursorPosition(hConsole, (COORD){0, 2});
+    printf("==================================");
+    
+    clearLine(hConsole, 4);
+    SetConsoleCursorPosition(hConsole, (COORD){0, 4});
+    printf("Welcome to CEdit!");
+
+    clearLine(hConsole, 5);
+    SetConsoleCursorPosition(hConsole, (COORD){0, 5});
+    printf("Your own text editor written in C.");
+
+    for (int i = 0; i < numRows; i++)
+    {
+        clearLine(hConsole, (SHORT)(6 + i));
+
+        COORD position = {0, (SHORT)(6 + i)};
+        SetConsoleCursorPosition(hConsole, position);
+
         printf("%d | %s\n", i + 1, rows[i].chars);
     }
 
-    printf("==================================\n");
+
+    // Draw document information
+    clearLine(hConsole, 10);
+    SetConsoleCursorPosition(hConsole, (COORD){0, 10});
+
+    printf("==================================");
+
+    clearLine(hConsole, 11);
+    SetConsoleCursorPosition(hConsole, (COORD){0, 11});
+
     printf("Document contains %d lines.\n", numRows);
+
+    //Restor the text cursor
     COORD cursorPosition = {
         (SHORT)(4 + cursorX), 6
     };
