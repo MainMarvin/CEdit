@@ -48,7 +48,7 @@ void insertCharacter(char c)
     EditorRow *row = &rows[0];
 
     char *newChars = realloc( 
-        rows->chars,
+        row->chars,
         (row->length + 2) * sizeof(char)
     );
 
@@ -69,8 +69,7 @@ void insertCharacter(char c)
     row->chars[cursorX] = c;
 
     row->length++;
-
-    row->chars[row->length] = '\0';
+    cursorX++;
 }
 
 void deleteCharacter(void)
@@ -78,15 +77,21 @@ void deleteCharacter(void)
     EditorRow *row = &rows[0];
 
     //Don't delete if the row is empty
-    if( row->length == 0)
+    if( cursorX == 0)
     {
         return;
     }
 
+    //Shift remaining characters to the left
+    memmove(
+        &row->chars[cursorX - 1],
+        &row->chars[cursorX],
+        row->length - cursorX + 1
+    );
+
     row->length--;
 
-    //Update the string terminator
-    row->chars[row->length] = '\0';
+    cursorX--;
 
 
 }
