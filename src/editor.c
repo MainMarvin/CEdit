@@ -99,6 +99,8 @@ void deleteCharacter(void)
 void clearLine(HANDLE hConsole, SHORT y)
 {
     CONSOLE_SCREEN_BUFFER_INFO screenInfo;
+
+    GetConsoleScreenBufferInfo(hConsole, &screenInfo);
     
     COORD position ={0, y};
 
