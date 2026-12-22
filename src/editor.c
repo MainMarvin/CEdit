@@ -13,6 +13,7 @@ typedef struct{
 EditorRow rows[3];
 int numRows = 0;
 int cursorX = 0;
+int cursorY = 0;
 
 void initEditor(void)
 {
@@ -41,11 +42,12 @@ void initEditor(void)
     }
 
     cursorX = 0;
+    cursorY = 0;
 }
 
 void insertCharacter(char c)
 {
-    EditorRow *row = &rows[0];
+    EditorRow *row = &rows[cursorY];
 
     char *newChars = realloc( 
         row->chars,
@@ -65,6 +67,7 @@ void insertCharacter(char c)
         &row->chars[cursorX],
         row->length - cursorX + 1
     );
+    
     // Insert the new character
     row->chars[cursorX] = c;
 
@@ -74,7 +77,7 @@ void insertCharacter(char c)
 
 void deleteCharacter(void)
 {
-    EditorRow *row = &rows[0];
+    EditorRow *row = &rows[cursorY];
 
     //Don't delete if the row is empty
     if( cursorX == 0)
@@ -167,7 +170,8 @@ void drawEditor(void)
 
     //Restor the text cursor
     COORD cursorPosition = {
-        (SHORT)(4 + cursorX), 6
+        (SHORT)(4 + cursorX), 
+        (SHORT)(6 + cursorY)
     };
 
     SetConsoleCursorPosition(hConsole, cursorPosition);
@@ -195,7 +199,7 @@ int processKeypress(void)
         return 1;
     }
 
-    // Insert ordinary characters
+    // Handle Special keys
     if(key == 0 || key == 224){
         int arrowKey = _getch();
 
@@ -207,9 +211,31 @@ int processKeypress(void)
         
 
         //Right arrow
-        if(arrowKey == 77 && cursorX < rows[0].length)
+        if(arrowKey == 77 && cursorX < rows[cursorY].length)
         {
             cursorX++;
+        }
+
+        // Up arrow
+        if(arrowKey == 72 && cursorY > 0)
+        {
+            cursorY--;
+
+            if(cursorX > rows[cursorY].length)
+            {
+                cursorX = rows[cursorY].length;
+            }
+        }
+
+        // Down arrow
+        if(arrowKey == 80 && cursorY < numRows - 1)
+        {
+            cursorY++;
+
+            if(cursorX > rows[cursorY].length)
+            {
+                cursorX = rows[cursorY].length;
+            }
         }
 
         return 1;
