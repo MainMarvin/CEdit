@@ -8,5 +8,6 @@ int shouldQuit(void);
 void shutdownEditor(void);
 void insertCharacter(char c);
 void deleteCharacter(void);
+void deleteForward(void);
 
 #endif
