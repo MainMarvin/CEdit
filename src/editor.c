@@ -4,6 +4,10 @@
 #include "editor.h"
 #include <stdlib.h>
 #include <string.h>
+#define HEADER_HEIGHT 3
+#define WELCOME_HEIGHT 2
+#define DOCUMENT_START 6
+#define FOOTER_HEIGHT 2
 
 typedef struct{
     char *chars;
@@ -14,11 +18,32 @@ EditorRow *rows = NULL;
 int numRows = 0;
 int cursorX = 0;
 int cursorY = 0;
-int previousNumRows = 0;
-int previousFooterRow = -1;
+int rowOffset = 0;
+int screenHeight = 0;
+int screenTop = 0;
+HANDLE hInput;
+DWORD originaInputMode;
 
 void initEditor(void)
 {
+    hInput = GetStdHandle(STD_INPUT_HANDLE);
+
+    //Save the original console input settings
+    if(!GetConsoleMode(hInput, &originaInputMode))
+    {
+        printf("Could not get console input mode.\n");
+        exit(1);
+    }
+
+    //Enable window resize events
+    DWORD newMode = originaInputMode | ENABLE_WINDOW_INPUT;
+
+    if(!SetConsoleMode(hInput, newMode))
+    {
+        printf("Could not set console input mode. \n");
+        exit(1);
+    }
+
     //Initialize the editor
     const char *initialText[] = {
         "Hello World",
@@ -262,56 +287,62 @@ void drawEditor(void)
 {
     
     HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+    CONSOLE_SCREEN_BUFFER_INFO screenInfo;
+
+    GetConsoleScreenBufferInfo(hConsole, &screenInfo);
+
+    screenTop = screenInfo.srWindow.Top;
+
+    screenHeight = screenInfo.srWindow.Bottom - screenInfo.srWindow.Top + 1;
+    int visibleRows = screenHeight - DOCUMENT_START - FOOTER_HEIGHT - 1;
+    
+    if(visibleRows < 1){
+        visibleRows = 1;
+    }
 
     //Draw the header
-    clearLine(hConsole, 0);
-    SetConsoleCursorPosition(hConsole, (COORD){0, 0});
+    clearLine(hConsole, (SHORT)(screenTop + 0));
+    SetConsoleCursorPosition(hConsole, (COORD){0, (SHORT)(screenTop + 0)});
     printf("==================================");
 
-    clearLine(hConsole, 1);
-    SetConsoleCursorPosition(hConsole, (COORD){0, 1});
+    clearLine(hConsole, (SHORT)(screenTop + 1));
+    SetConsoleCursorPosition(hConsole, (COORD){0, (SHORT)(screenTop + 1)});
     printf("              CEdit 0.1");
 
-    clearLine(hConsole, 2);
-    SetConsoleCursorPosition(hConsole, (COORD){0, 2});
+    clearLine(hConsole, (SHORT)(screenTop + 2));
+    SetConsoleCursorPosition(hConsole, (COORD){0, (SHORT)(screenTop + 2)});
     printf("==================================");
     
-    clearLine(hConsole, 4);
-    SetConsoleCursorPosition(hConsole, (COORD){0, 4});
+    clearLine(hConsole, (SHORT)(screenTop + 4));
+    SetConsoleCursorPosition(hConsole, (COORD){0, (SHORT)(screenTop + 4)});
     printf("Welcome to CEdit!");
 
-    clearLine(hConsole, 5);
-    SetConsoleCursorPosition(hConsole, (COORD){0, 5});
+    clearLine(hConsole, (SHORT)(screenTop + 5));
+    SetConsoleCursorPosition(hConsole, (COORD){0, (SHORT)(screenTop + 5)});
     printf("Your own text editor written in C.");
 
-    // Clear the row positions from the previous render
-    for(int i = 0; i < numRows; i++)
+    //Clear only the visible document area
+    for (int i = 0; i < visibleRows; i++)
     {
-        clearLine(hConsole, (SHORT)(6 + i));
-    }
-    
-    //Clear rows that disappeared
-    for (int i = numRows; i < previousNumRows; i++)
-    {
-        clearLine(hConsole, (SHORT)(6 + i));
-    }
-
-    if(previousFooterRow >= 0)
-    {
-        clearLine(hConsole, (SHORT)previousFooterRow);
-        clearLine(hConsole, (SHORT)(previousFooterRow + 1));
+        clearLine(hConsole, (SHORT)(screenTop + DOCUMENT_START + i));
     }
 
     //Draw current document rows
-    for(int i = 0; i < numRows; i++)
+    for(int i = 0; i < visibleRows; i++)
     {
-        COORD position = {0, (SHORT)(6 + i)};
+        int documentRow = i + rowOffset;
+
+        if(documentRow >= numRows)
+        {
+            break;
+        }
+        COORD position = {0, (SHORT)(screenTop + DOCUMENT_START + i)};
         SetConsoleCursorPosition(hConsole, position);
 
-        printf("%d | %s", i + 1, rows[i].chars);
+        printf("%d | %s", documentRow + 1, rows[documentRow].chars);
     }
     //Calculate footer position
-    SHORT footerRow = (SHORT)(6 + numRows + 1);
+    SHORT footerRow = (SHORT)(screenTop + screenHeight - FOOTER_HEIGHT);
 
     // Draw document information
     clearLine(hConsole, footerRow);
@@ -321,23 +352,68 @@ void drawEditor(void)
 
     clearLine(hConsole, footerRow + 1);
     SetConsoleCursorPosition(hConsole, (COORD){0, footerRow + 1});
-
     printf("Document contains %d lines.", numRows);
-
-    //Remember the footer position
-    previousFooterRow = footerRow;
 
     //Restor the text cursor
     COORD cursorPosition = {
         (SHORT)(4 + cursorX), 
-        (SHORT)(6 + cursorY)
+        (SHORT)(screenTop + DOCUMENT_START + cursorY - rowOffset)
     };
 
     SetConsoleCursorPosition(hConsole, cursorPosition);
-    previousNumRows = numRows;
+}
+
+void updateViewport(void)
+{
+
+    HANDLE hConsole = GetStdHandle(STD_OUTPUT_HANDLE);
+    CONSOLE_SCREEN_BUFFER_INFO screenInfo;
+
+    // Get the lasted terminal dimensions
+    if(!GetConsoleScreenBufferInfo(hConsole, &screenInfo)){
+        return;
+    }
+
+    screenHeight = screenInfo.srWindow.Bottom - screenInfo.srWindow.Top + 1;
+
+    int visibleRows = screenHeight - DOCUMENT_START - FOOTER_HEIGHT - 1;
+
+    if(visibleRows < 1)
+    {
+        visibleRows = 1;
+    }
+    
+   //Cursor moved above the visible area
+    if(cursorY < rowOffset)
+    {
+        rowOffset = cursorY;
+    } else if (cursorY >= rowOffset + visibleRows)
+    {
+        rowOffset = cursorY - visibleRows + 1;
+    }
+
+    //Prevent scrolling beyoned the document
+    int maxOffSet = numRows - visibleRows;
+
+    //Edge Cases:
+    if(maxOffSet < 0){
+        maxOffSet = 0;
+    }
+
+    if(rowOffset > maxOffSet){
+        rowOffset = maxOffSet;
+    }
+
+    if(rowOffset < 0){
+        rowOffset = 0;
+    }
+    
 }
 
 void shutdownEditor (void){
+    //Restore console settings
+    SetConsoleMode(hInput, originaInputMode);
+
     for(int i = 0; i < numRows; i++){
         free(rows[i].chars);
     }
@@ -345,76 +421,95 @@ void shutdownEditor (void){
 
 int processKeypress(void)
 {
-    //Handle keyboard input
-    int key = _getch();
+    
+    INPUT_RECORD event;
+    DWORD eventsRead;
 
-    if(key == 27)
+    while(1)
     {
-        return 0;
-    }
-
-    if (key == 8){
-        deleteCharacter();
-        return 1;
-    }
-
-    // Handle Special keys
-    if(key == 0 || key == 224){
-        int arrowKey = _getch();
-
-        //Left arrow
-        if(arrowKey == 75 && cursorX > 0)
-        {
-            cursorX--;
-        }
-        
-
-        //Right arrow
-        if(arrowKey == 77 && cursorX < rows[cursorY].length)
-        {
-            cursorX++;
+        if(!ReadConsoleInput(hInput, &event, 1, &eventsRead)){
+            return 0;
         }
 
-        // Up arrow
-        if(arrowKey == 72 && cursorY > 0)
+        //Handle keyboard events
+        if(event.EventType == KEY_EVENT)
         {
-            cursorY--;
+            KEY_EVENT_RECORD keyEvent = event.Event.KeyEvent;
 
-            if(cursorX > rows[cursorY].length)
-            {
-                cursorX = rows[cursorY].length;
+            //Ignore key releases
+            if(!keyEvent.bKeyDown){
+                continue;
             }
-        }
 
-        // Down arrow
-        if(arrowKey == 80 && cursorY < numRows - 1)
-        {
-            cursorY++;
+            WORD key = keyEvent.wVirtualKeyCode;
+            char c = (char)keyEvent.uChar.AsciiChar;
 
-            if(cursorX > rows[cursorY].length)
-            {
-                cursorX = rows[cursorY].length;
+            if(key == VK_ESCAPE){
+                return 0;
             }
+
+            if(key == VK_BACK)
+            {
+
+                deleteCharacter();
+                return 1;
+
+            }
+
+            if(key == VK_RETURN)
+            {
+
+                insertNewLine();
+                return 1;
+
+            }
+
+            // Left arrow Key logic 
+            if(key == VK_LEFT && cursorX > 0)
+            {
+
+                cursorX--;
+
+            }   //Right arrow key logic  
+                else if (key == VK_RIGHT && cursorX < rows[cursorY].length)
+            {
+
+                cursorX++;
+
+            }   //Up arrow key logic
+                else if (key == VK_UP && cursorY > 0)
+            {
+
+                cursorY--;
+                // Can't go past the character line
+                if(cursorX > rows[cursorY].length)
+                {
+                    cursorX = rows[cursorY].length;
+                }
+            }   //Down arrow key logic
+                else if (key == VK_DOWN && cursorY < numRows - 1) 
+            {
+                cursorY++;
+
+                if(cursorX > rows[cursorY].length)
+                {
+                    cursorX = rows[cursorY].length;
+                }
+            }
+            else if (c >= 32 && c <= 126)
+            {
+                insertCharacter(c);
+            }
+
+            return 1;
+
         }
 
-        if(arrowKey == 83)
-        {
-            deleteForward();
+        // Handle terminal resizing
+        if(event.EventType == WINDOW_BUFFER_SIZE_EVENT){
+            return 1;
         }
-
-        return 1;
     }
-
-    if(key == 13)
-    {
-        insertNewLine();
-        return 1;
-    }
-
-    if(key >= 32 && key <= 126){
-        insertCharacter((char)key);
-    }
-
-    return 1;
+    
     
 }

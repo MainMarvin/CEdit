@@ -8,6 +8,7 @@ int main(void){
     while(processKeypress())
     {
         // Continue waiting for keyboard input
+        updateViewport();
         drawEditor();
     }
 

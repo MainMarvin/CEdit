@@ -9,5 +9,6 @@ void shutdownEditor(void);
 void insertCharacter(char c);
 void deleteCharacter(void);
 void deleteForward(void);
+void updateViewport(void);
 
 #endif
