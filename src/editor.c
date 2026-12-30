@@ -23,6 +23,7 @@ int screenHeight = 0;
 int screenTop = 0;
 HANDLE hInput;
 DWORD originaInputMode;
+int preferredColumn = 0;
 
 void initEditor(void)
 {
@@ -410,7 +411,8 @@ void updateViewport(void)
     
 }
 
-void shutdownEditor (void){
+void shutdownEditor (void)
+{
     //Restore console settings
     SetConsoleMode(hInput, originaInputMode);
 
@@ -452,14 +454,23 @@ int processKeypress(void)
             {
 
                 deleteCharacter();
+                preferredColumn = cursorX;
                 return 1;
 
+            }
+
+            if(key == VK_DELETE)
+            {
+                deleteForward();
+                preferredColumn = cursorX;
+                return 1;
             }
 
             if(key == VK_RETURN)
             {
 
                 insertNewLine();
+                preferredColumn = cursorX;
                 return 1;
 
             }
@@ -467,38 +478,59 @@ int processKeypress(void)
             // Left arrow Key logic 
             if(key == VK_LEFT && cursorX > 0)
             {
-
                 cursorX--;
+                preferredColumn = cursorX;
 
             }   //Right arrow key logic  
                 else if (key == VK_RIGHT && cursorX < rows[cursorY].length)
             {
-
                 cursorX++;
+                preferredColumn = cursorX;
 
             }   //Up arrow key logic
                 else if (key == VK_UP && cursorY > 0)
             {
 
                 cursorY--;
-                // Can't go past the character line
-                if(cursorX > rows[cursorY].length)
+                
+                if(preferredColumn > rows[cursorY].length)
                 {
                     cursorX = rows[cursorY].length;
+                }
+                else
+                {
+                    cursorX = preferredColumn;
                 }
             }   //Down arrow key logic
                 else if (key == VK_DOWN && cursorY < numRows - 1) 
             {
                 cursorY++;
 
-                if(cursorX > rows[cursorY].length)
+                if(preferredColumn > rows[cursorY].length)
                 {
                     cursorX = rows[cursorY].length;
                 }
+                else
+                {
+                    cursorX = preferredColumn;
+                }
+                
+
             }
-            else if (c >= 32 && c <= 126)
+                else if (key == VK_HOME)
+            {
+                cursorX = 0;
+                preferredColumn = cursorX;
+            }
+                else if (key == VK_END)
+            {
+                cursorX = rows[cursorY].length;
+                preferredColumn = cursorX;
+            }
+                else if (c >= 32 && c <= 126)
             {
                 insertCharacter(c);
+                preferredColumn = cursorX;
             }
 
             return 1;
