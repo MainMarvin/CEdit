@@ -189,6 +189,52 @@ void deleteForward(void)
 
     //Nothing to delete if we're at the end of the row
     if(cursorX >= row->length){
+        
+        if(cursorY >= numRows - 1){
+            return;
+        }
+
+        //Get the next row
+        EditorRow *nextRow = &rows[cursorY + 1];
+
+        int currentLength = row->length;
+        int nextLength = nextRow->length;
+
+        //Expand the current row to hold both rows
+        char *newChars = realloc(
+            row->chars,
+            currentLength + nextLength + 1
+        );
+
+        if(newChars == NULL)
+        {
+            printf("Memory reallocation failed!\n");
+            return;
+        }
+
+        row->chars = newChars;
+
+        //Append the next row's text
+        memcpy(
+            &row->chars[currentLength],
+            nextRow->chars,
+            nextLength + 1
+        );
+
+        row->length += nextLength;
+
+        // Free the next row's character buffer
+        free(nextRow->chars);
+
+        // Remove the next row from the array
+        memmove(
+            &rows[cursorY + 1],
+            &rows[cursorY + 2],
+            (numRows - cursorY - 2) * sizeof(EditorRow)
+        );
+
+        numRows--;
+
         return;
     }
 
@@ -476,15 +522,34 @@ int processKeypress(void)
             }
 
             // Left arrow Key logic 
-            if(key == VK_LEFT && cursorX > 0)
-            {
-                cursorX--;
+            if(key == VK_LEFT)
+            {   
+                //If at the begin of line go to next line
+                if(cursorX > 0){
+
+                    cursorX--;
+
+                } else if(cursorY > 0){
+                    
+                    cursorY--;
+                    cursorX = rows[cursorY].length;
+                    
+                }
                 preferredColumn = cursorX;
 
             }   //Right arrow key logic  
-                else if (key == VK_RIGHT && cursorX < rows[cursorY].length)
+                else if (key == VK_RIGHT)
             {
-                cursorX++;
+                if(cursorX < rows[cursorY].length)
+                {
+                    cursorX++;
+                }
+                    else if(cursorY < numRows - 1) 
+                {
+                    cursorY++;
+                    cursorX = 0;
+                }
+
                 preferredColumn = cursorX;
 
             }   //Up arrow key logic
