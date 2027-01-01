@@ -523,10 +523,17 @@ int processKeypress(void)
 
             if(key ==  VK_TAB)
             {
-                insertCharacter(' ');
-                insertCharacter(' ');
-                insertCharacter(' ');
-                insertCharacter(' ');
+                if(cursorX % 4 == 0)
+                {
+                    insertCharacter(' ');
+                    insertCharacter(' ');
+                    insertCharacter(' ');
+                    insertCharacter(' ');
+                }else{
+                    while(cursorX % 4 != 0){
+                        insertCharacter(' ');
+                    }
+                }
 
                 preferredColumn = cursorX;
 
