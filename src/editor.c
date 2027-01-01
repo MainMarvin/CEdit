@@ -521,6 +521,19 @@ int processKeypress(void)
 
             }
 
+            if(key ==  VK_TAB)
+            {
+                insertCharacter(' ');
+                insertCharacter(' ');
+                insertCharacter(' ');
+                insertCharacter(' ');
+
+                preferredColumn = cursorX;
+
+                return 1;
+        
+            }
+
             // Left arrow Key logic 
             if(key == VK_LEFT)
             {   
